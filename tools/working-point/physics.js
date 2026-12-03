@@ -17,7 +17,7 @@
 
    選填欄位（未填則使用 PARAMS 的 init 預設值）：
      Ke      反電動勢常數 [mV/krpm]
-     R_C     線圈電阻 [Ω]
+     R_C     線圈電阻 [mΩ]
      D_shaft 軸徑 [mm]
      L_shaft 軸長 [mm]
      G_film  油膜間隙 [μm]
@@ -32,7 +32,7 @@ const MOTORS = [
     N_ref:  15000,   // 實測基準轉速 [RPM]
     TA_ref: 10.00,   // 實測負載係數 [μN·m]
     Ke:     50.00,   // 反電動勢常數 [mV/krpm]
-    R_C:    16.00,   // 線圈電阻 [Ω]
+    R_C:    16000,   // 線圈電阻 [mΩ]
   },
   {
     name:   'Example Motor B',
@@ -50,7 +50,7 @@ const PARAMS = [
   { key: 'Vc',      label: 'Vc [mm²/s]',    min: 1,   max: 1500, init: 44.1, step: 0.5,  desc: { en: 'Kinematic viscosity',  zh: '運動黏度' } },
   { key: 'D_oil',   label: 'D_oil [-]',     min: 0.5, max: 2,   init: 0.89, step: 0.01, desc: { en: 'Oil specific gravity', zh: '油品比重' } },
   { key: 'Ke',      label: 'Ke [mV/krpm]',  min: 10,  max: 200, init: 50.8, step: 1.0,  desc: { en: 'Back-EMF constant',    zh: '反電動勢常數' } },
-  { key: 'R_C',     label: 'R_C [Ω]',       min: 1,   max: 80,  init: 16.5, step: 0.5,  desc: { en: 'Coil resistance',      zh: '線圈電阻' } },
+  { key: 'R_C',     label: 'R_C [mΩ]',      min: 1000, max: 80000, init: 16500, step: 100,  desc: { en: 'Coil resistance',      zh: '線圈電阻' } },
   { key: 'V_rated', label: 'V_rated [V]',   min: 1.5, max: 12,  init: 3.0,  step: 0.1,  desc: { en: 'Rated voltage',        zh: '額定電壓' } },
 ];
 
@@ -113,7 +113,7 @@ function fBoundary(N, d) {
   const T_A    = T_A_at(N);
   const I_in   = (T_A + T_F) * 1e-6 / d.Kt;
   const E      = E_at(N, state.Ke);
-  const V_drop = 2 * I_in * state.R_C;
+  const V_drop = 2 * I_in * state.R_C * 1e-3;   // R_C [mΩ] → Ω
   return E + V_drop - state.V_rated;
 }
 
@@ -130,7 +130,7 @@ function opDetails(N, d) {
   const T_sum  = T_A + T_F;
   const I_in   = T_sum * 1e-6 / d.Kt;
   const E      = E_at(N, state.Ke);
-  const V_drop = 2 * I_in * state.R_C;
+  const V_drop = 2 * I_in * state.R_C * 1e-3;   // R_C [mΩ] → Ω
   const V_sum  = E + V_drop;
   const P_in   = state.V_rated * I_in;
   const omega    = 2 * Math.PI * N / 60;

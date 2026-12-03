@@ -605,7 +605,7 @@ function computeBoundaryCurve(d, Nshow) {
     const N   = 10 + (Nmax - 10) * i / PTS;  // 從 10 RPM 開始
     const T_F = T_F_at(N, d);
     const E   = E_at(N, state.Ke);
-    const T_A = (state.V_rated - E) * d.Kt / (2 * state.R_C) * 1e6 - T_F;
+    const T_A = (state.V_rated - E) * d.Kt / (2 * state.R_C * 1e-3) * 1e6 - T_F;
 
     if (T_A >= 0) {
       pts.push({ x: N, y: T_A });
@@ -1054,7 +1054,7 @@ function calibrateKe() {
   const T_A = state.TA_ref;
 
   const a = N * 1e-6;
-  const b = 2 * (T_A + T_F) * state.R_C / 9.5493;
+  const b = 2 * (T_A + T_F) * state.R_C * 1e-3 / 9.5493;   // R_C [mΩ] → Ω
   const discriminant = state.V_rated * state.V_rated - 4 * a * b;
 
   if (discriminant < 0) {
@@ -1356,7 +1356,7 @@ function updateFixedSpeedMarker(d) {
   const T_sum = T_A + T_F;
   const I_in  = T_sum * 1e-6 / d.Kt;
   const E     = E_at(N, state.Ke);
-  const V_drop = 2 * I_in * state.R_C;
+  const V_drop = 2 * I_in * state.R_C * 1e-3;   // R_C [mΩ] → Ω
   const V_sum  = E + V_drop;
   const P_in   = state.V_rated * I_in;
   const omega_fs = 2 * Math.PI * N / 60;
