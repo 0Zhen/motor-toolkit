@@ -27,6 +27,19 @@
 .pick-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .pick-row .mini-select { width: auto; min-width: 110px; }
 
+.auto-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.auto-row .hint-text { margin-top: 0; }
+.auto-out { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.auto-cand {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-md);
+  background: var(--surface);
+}
+.auto-cand.best { border-color: var(--accent); background: var(--accent-l); }
+.auto-cand .auto-rpm { font-family: var(--mono); font-size: var(--fs-lg); font-weight: 600; color: var(--text); }
+.auto-cand .auto-text { flex: 1; min-width: 200px; font-size: var(--fs-sm); color: var(--text2); line-height: 1.5; }
+.auto-msg { font-size: var(--fs-sm); color: var(--text2); }
+
 .btn-pair { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .btn-col { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .btn-pair .mt-btn-ghost, .btn-col .mt-btn-ghost { flex: 1; }

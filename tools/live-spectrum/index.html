@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" href="../../favicon.png">
 <link rel="apple-touch-icon" href="../../favicon.png">
 <link rel="stylesheet" href="../../shared/theme.css?v=20261207">
-<link rel="stylesheet" href="styles.css?v=20261207">
+<link rel="stylesheet" href="styles.css?v=20261207b">
 <!-- mt:static seo -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Motor Toolkit">
@@ -92,6 +92,14 @@
         <input class="param-input" id="p-fsw" type="number" inputmode="decimal" min="0" step="0.5" value="">
       </div>
       <div class="hint-text" data-i18n="hintZero">Leave a field at 0 or empty to hide its lines.</div>
+      <div class="param-row-2">
+        <label class="param-label" for="p-amin" data-i18n="lblAutoMin">Auto search: min rpm</label>
+        <input class="param-input" id="p-amin" type="number" inputmode="numeric" min="1" step="100" value="300">
+      </div>
+      <div class="param-row-2">
+        <label class="param-label" for="p-amax" data-i18n="lblAutoMax">Auto search: max rpm</label>
+        <input class="param-input" id="p-amax" type="number" inputmode="numeric" min="1" step="100" value="30000">
+      </div>
     </div>
 
     <div class="params-box">
@@ -199,6 +207,11 @@
       <div class="result-card-label" data-i18n="cardSpectrum">Spectrum</div>
       <div class="plot-wrap spec-wrap"><canvas id="cv-spec" aria-label="Spectrum"></canvas></div>
       <div class="sub-note" id="spec-info">—</div>
+      <div class="auto-row">
+        <button class="mt-btn" id="btn-auto" type="button" data-i18n="btnAuto">Find speed automatically</button>
+        <span class="hint-text" data-i18n="autoHint">Uses poles / slots / blades; freeze first for a steady result.</span>
+      </div>
+      <div class="auto-out" id="auto-out" hidden></div>
       <div class="pick" id="pick" hidden>
         <div class="pick-text" id="pick-text"></div>
         <div class="pick-row">
@@ -246,10 +259,10 @@
 </div>
 
 <script src="../../shared/clip-store.js?v=20261207"></script>
-<script src="orders.js?v=20261207"></script>
-<script src="dsp.js?v=20261207"></script>
-<script src="capture.js?v=20261207"></script>
-<script src="app.js?v=20261207"></script>
+<script src="orders.js?v=20261207b"></script>
+<script src="dsp.js?v=20261207b"></script>
+<script src="capture.js?v=20261207b"></script>
+<script src="app.js?v=20261207b"></script>
 <!-- mt:static nav -->
 <nav class="mt-sr-only" aria-label="Motor Toolkit tools">
   <h1>Live Spectrum</h1>

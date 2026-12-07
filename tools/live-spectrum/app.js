@@ -91,6 +91,21 @@ var MT_I18N = {
   errGeneric:   { en: 'Could not start the microphone: {m}', zh: '無法開啟麥克風：{m}' },
   errSave:      { en: 'Could not hand the recording to the FFT Analyser: {m}', zh: '無法把錄音交給 FFT 頻譜分析：{m}' },
   wfNow:        { en: 'now', zh: '現在' },
+  lblAutoMin:   { en: 'Auto search: min rpm', zh: '自動判斷：最低 rpm' },
+  lblAutoMax:   { en: 'Auto search: max rpm', zh: '自動判斷：最高 rpm' },
+  btnAuto:      { en: 'Find speed automatically', zh: '自動判斷轉速' },
+  autoHint:     { en: 'Uses poles / slots / blades; freeze first for a steady result.',
+                  zh: '依極數、槽數、葉片數比對；先按「凍結」結果比較穩定。' },
+  autoNoData:   { en: 'Start the microphone first.', zh: '請先開啟麥克風量測。' },
+  autoNoParams: { en: 'Enter at least poles, slots or blades.', zh: '請至少填入極數、槽數或葉片數其中一項。' },
+  autoNone:     { en: 'No speed in the search range explains the peaks. Check poles / slots / blades, or widen the rpm range.',
+                  zh: '搜尋範圍內找不到能解釋這些峰的轉速。請確認極數、槽數、葉片數，或放寬 rpm 範圍。' },
+  autoBest:     { en: 'Most likely', zh: '最可能' },
+  autoAlt:      { en: 'Alternative', zh: '其他可能' },
+  autoText:     { en: 'explains {pct} of peak amplitude · {n} peaks match: {list}',
+                  zh: '解釋了 {pct} 的峰值強度 · 對上 {n} 根峰：{list}' },
+  autoApply:    { en: 'Apply', zh: '套用' },
+  autoApplied:  { en: 'Speed set to {n} rpm.', zh: '轉速已設為 {n} rpm。' },
 };
 
 (function () {
@@ -115,7 +130,7 @@ var MT_I18N = {
   GROUPS.forEach(function (g) { GROUP_COLOR[g.id] = g.color; });
 
   var STORE_KEY = 'mt-live-spectrum-params';
-  var INPUT_IDS = ['p-poles', 'p-slots', 'p-blades', 'p-rpm', 'p-kmax', 'p-fsw',
+  var INPUT_IDS = ['p-poles', 'p-slots', 'p-blades', 'p-rpm', 'p-kmax', 'p-fsw', 'p-amin', 'p-amax',
                    'a-n', 'a-win', 'a-ovl', 'a-avg', 'a-fmin', 'a-fmax', 'a-dbtop', 'a-dbbot', 'r-dur'];
   var RING_SECONDS = 30;
   var M = { L: 44, R: 10, T: 34, B: 22 };   /* plot margins, CSS px */
@@ -736,6 +751,57 @@ var MT_I18N = {
     select({ freq: kb * df, db: dbAt(kb) });
   }
 
+  /* ── automatic speed ───────────────────────────────────────── */
+  var lastAuto = null;
+
+  function runAuto() {
+    var box = $('auto-out');
+    box.hidden = false;
+    box.innerHTML = '';
+    var msg = function (key) {
+      var d = document.createElement('div'); d.className = 'auto-msg'; d.textContent = T(key); box.appendChild(d);
+    };
+    lastAuto = null;
+    if (!S.hasData) return msg('autoNoData');
+    var m = readMotor();
+    if (!(m.poles >= 2) && !(m.slots > 0) && !(m.blades > 0)) return msg('autoNoParams');
+    var v = view(), df = binHz(), db = dbArray();
+    var peaks = MTDsp.findPeaks(db, df, Math.ceil(v.fmin / df), Math.floor(v.fmax / df), 15, Math.max(3, Math.round(8 / df)));
+    var cands = MTOrders.autoSpeed(peaks, m, S.groups, {
+      rpmMin: num('p-amin', 300), rpmMax: num('p-amax', 30000), fmin: v.fmin, fmax: v.fmax,
+      tolRel: 0.01, tolHz: 1.5 * df });
+    if (!cands.length) return msg('autoNone');
+    lastAuto = cands;
+    renderAuto();
+    if (window.gaTrack) gaTrack('live_auto_speed', String(cands.length));
+  }
+
+  function renderAuto() {
+    var box = $('auto-out');
+    if (!lastAuto) return;
+    box.innerHTML = '';
+    lastAuto.forEach(function (c, i) {
+      var row = document.createElement('div');
+      row.className = 'auto-cand' + (i === 0 ? ' best' : '');
+      var rpm = Math.round(c.rpm * 10) / 10;
+      var tag = document.createElement('span'); tag.className = 'sub-note'; tag.textContent = T(i === 0 ? 'autoBest' : 'autoAlt');
+      var big = document.createElement('span'); big.className = 'auto-rpm'; big.textContent = rpm.toLocaleString() + ' rpm';
+      var txt = document.createElement('span'); txt.className = 'auto-text';
+      txt.textContent = T('autoText', {
+        pct: Math.round(c.explained * 100) + '%', n: c.matched.length,
+        list: c.matched.slice(0, 5).map(function (x) { return x.freq.toFixed(0) + ' Hz = ' + x.label; }).join('、') });
+      var btn = document.createElement('button'); btn.className = i === 0 ? 'mt-btn' : 'mt-btn-ghost'; btn.type = 'button';
+      btn.textContent = T('autoApply');
+      btn.addEventListener('click', function () {
+        $('p-rpm').value = String(rpm);
+        onMotorChange();
+        txt.textContent = T('autoApplied', { n: rpm.toLocaleString() });
+      });
+      row.appendChild(tag); row.appendChild(big); row.appendChild(txt); row.appendChild(btn);
+      box.appendChild(row);
+    });
+  }
+
   /* ── UI state ──────────────────────────────────────────────── */
   function updateButtons() {
     var st = $('btn-start');
@@ -829,11 +895,14 @@ var MT_I18N = {
   $('btn-fft').addEventListener('click', openInFft);
   $('cv-spec').addEventListener('click', onSpecTap);
   $('pick-apply').addEventListener('click', applyPick);
+  $('btn-auto').addEventListener('click', runAuto);
+  ['p-amin', 'p-amax'].forEach(function (id) { $(id).addEventListener('change', save); });
 
   document.addEventListener('mt-theme-change', function () { readColors(); requestDraw(); });
   document.addEventListener('mt-lang-change', function () {
     buildGroupChecks(); updateButtons(); setStatus(); renderTable();
     if (S.sel) select(S.sel);
+    renderAuto();
     requestDraw();
   });
   if (window.ResizeObserver) {
