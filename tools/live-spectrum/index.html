@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Spectrum — Motor Noise Analyser | Motor Toolkit</title>
+<meta name="description"
+  content="Real-time noise spectrum and waterfall from your phone or laptop microphone, with motor order lines: mechanical 1X–kX, electrical frequency, slot passing, cogging, blade passing and PWM sidebands. Tap a peak to back-calculate speed. Record and export CSV / WAV or open in the FFT Analyser. Free, runs in the browser.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://0zhen.github.io/motor-toolkit/tools/live-spectrum/">
+<link rel="icon" type="image/png" href="../../favicon.png">
+<link rel="apple-touch-icon" href="../../favicon.png">
+<link rel="stylesheet" href="../../shared/theme.css?v=20261207">
+<link rel="stylesheet" href="styles.css?v=20261207">
+<!-- mt:static seo -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Motor Toolkit">
+<meta property="og:title" content="Live Spectrum — Motor Noise Analyser | Motor Toolkit">
+<meta property="og:description" content="Real-time noise spectrum and waterfall from your phone or laptop microphone, with motor order lines: mechanical 1X–kX, electrical frequency, slot passing, cogging, blade passing and PWM sidebands. Tap a peak to back-calculate speed. Record and export CSV / WAV or open in the FFT Analyser. Free, runs in the browser.">
+<meta property="og:url" content="https://0zhen.github.io/motor-toolkit/tools/live-spectrum/">
+<meta property="og:image" content="https://0zhen.github.io/motor-toolkit/favicon.png">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Live Spectrum",
+  "alternateName": "即時頻譜",
+  "url": "https://0zhen.github.io/motor-toolkit/tools/live-spectrum/",
+  "description": "Real-time noise spectrum and waterfall from your phone or laptop microphone, with motor order lines: mechanical 1X–kX, electrical frequency, slot passing, cogging, blade passing and PWM sidebands. Tap a peak to back-calculate speed. Record and export CSV / WAV or open in the FFT Analyser. Free, runs in the browser.",
+  "applicationCategory": "EngineeringApplication",
+  "operatingSystem": "Any (runs in a web browser)",
+  "browserRequirements": "Requires JavaScript",
+  "inLanguage": [
+    "en",
+    "zh-Hant"
+  ],
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": "Motor Toolkit",
+    "url": "https://0zhen.github.io/motor-toolkit/"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "0Zhen",
+    "url": "https://0zhen.github.io/"
+  }
+}
+</script>
+<!-- /mt:static seo -->
+</head>
+<body class="mt-app" data-title="Live Spectrum" data-sub="Microphone · Order lines · Waterfall"
+      data-title-zh="即時頻譜" data-sub-zh="麥克風・階次參考線・瀑布圖">
+<script src="../../shared/tools.js?v=20261207"></script>
+<script src="../../shared/shell.js?v=20261018"></script>
+
+<div class="layout">
+
+  <!-- ── Sidebar: parameters ── -->
+  <div class="panel input-panel">
+
+    <div class="params-box">
+      <div class="section-title" data-i18n="secMotor">Motor</div>
+      <div class="param-row-2">
+        <label class="param-label" for="p-poles" data-i18n="lblPoles">Poles P</label>
+        <input class="param-input" id="p-poles" type="number" inputmode="numeric" min="2" step="2" value="8">
+      </div>
+      <div class="param-row-2">
+        <label class="param-label" for="p-slots" data-i18n="lblSlots">Slots Q</label>
+        <input class="param-input" id="p-slots" type="number" inputmode="numeric" min="0" step="1" value="12">
+      </div>
+      <div class="param-row-2">
+        <label class="param-label" for="p-blades" data-i18n="lblBlades">Fan blades Z</label>
+        <input class="param-input" id="p-blades" type="number" inputmode="numeric" min="0" step="1" value="7">
+      </div>
+      <div class="param-row-2">
+        <label class="param-label" for="p-rpm" data-i18n="lblRpm">Speed n [rpm]</label>
+        <input class="param-input" id="p-rpm" type="number" inputmode="decimal" min="0" step="10" value="3000">
+      </div>
+      <div class="param-row-2">
+        <label class="param-label" for="p-kmax" data-i18n="lblKmax">Mechanical up to kX</label>
+        <input class="param-input" id="p-kmax" type="number" inputmode="numeric" min="1" max="10" step="1" value="4">
+      </div>
+      <div class="param-row-2">
+        <label class="param-label" for="p-fsw" data-i18n="lblFsw">PWM f_sw [kHz] (optional)</label>
+        <input class="param-input" id="p-fsw" type="number" inputmode="decimal" min="0" step="0.5" value="">
+      </div>
+      <div class="hint-text" data-i18n="hintZero">Leave a field at 0 or empty to hide its lines.</div>
+    </div>
+
+    <div class="params-box">
+      <div class="section-title" data-i18n="secLines">Reference lines</div>
+      <div id="group-checks"></div>
+    </div>
+
+    <div class="params-box">
+      <div class="section-title" data-i18n="secAnalysis">Analysis</div>
+      <div class="param-row-2">
+        <label class="param-label" for="a-n" data-i18n="lblFftN">FFT size</label>
+        <select class="mini-select" id="a-n">
+          <option value="4096">4096</option>
+          <option value="8192">8192</option>
+          <option value="16384" selected>16384</option>
+          <option value="32768">32768</option>
+        </select>
+      </div>
+      <div class="param-row-2">
+        <label class="param-label" for="a-win" data-i18n="lblWin">Window</label>
+        <select class="mini-select" id="a-win">
+          <option value="Hann" selected>Hann</option>
+          <option value="Flat-top">Flat-top</option>
+          <option value="Hamming">Hamming</option>
+        </select>
+      </div>
+      <div class="param-row-2">
+        <label class="param-label" for="a-ovl" data-i18n="lblOverlap">Overlap</label>
+        <select class="mini-select" id="a-ovl">
+          <option value="0">0 %</option>
+          <option value="0.5" selected>50 %</option>
+          <option value="0.75">75 %</option>
+        </select>
+      </div>
+      <div class="param-row-2">
+        <label class="param-label" for="a-avg" data-i18n="lblAvg">Averaging</label>
+        <select class="mini-select" id="a-avg">
+          <option value="none" data-i18n="avgNone">None</option>
+          <option value="0.5" data-i18n="avgLight">Light</option>
+          <option value="0.8" selected data-i18n="avgMed">Medium</option>
+          <option value="0.95" data-i18n="avgHeavy">Heavy</option>
+          <option value="peak" data-i18n="avgPeak">Peak hold</option>
+        </select>
+      </div>
+      <div class="mode-tabs" style="margin-top:10px">
+        <button class="mode-tab active" id="ax-log" type="button" data-i18n="axLog">Log axis</button>
+        <button class="mode-tab" id="ax-lin" type="button" data-i18n="axLin">Linear axis</button>
+      </div>
+      <div class="param-row-2">
+        <label class="param-label" for="a-fmin" data-i18n="lblFmin">f min [Hz]</label>
+        <input class="param-input" id="a-fmin" type="number" inputmode="decimal" min="1" value="20">
+      </div>
+      <div class="param-row-2">
+        <label class="param-label" for="a-fmax" data-i18n="lblFmax">f max [Hz]</label>
+        <input class="param-input" id="a-fmax" type="number" inputmode="decimal" min="10" value="10000">
+      </div>
+      <div class="param-row-2">
+        <label class="param-label" for="a-dbtop" data-i18n="lblDbTop">dB top</label>
+        <input class="param-input" id="a-dbtop" type="number" inputmode="decimal" value="-20">
+      </div>
+      <div class="param-row-2">
+        <label class="param-label" for="a-dbbot" data-i18n="lblDbBot">dB bottom</label>
+        <input class="param-input" id="a-dbbot" type="number" inputmode="decimal" value="-120">
+      </div>
+      <label class="check-row"><input type="checkbox" id="a-aw"><span data-i18n="lblAw">A-weighting</span></label>
+      <div class="btn-pair">
+        <button class="mt-btn-ghost" id="btn-autorange" type="button" data-i18n="btnAutoRange">Auto dB range</button>
+        <button class="mt-btn-ghost" id="btn-reset" type="button" data-i18n="btnReset">Reset average</button>
+      </div>
+    </div>
+
+    <div class="params-box">
+      <div class="section-title" data-i18n="secRec">Recording</div>
+      <div class="param-row-2">
+        <label class="param-label" for="r-dur" data-i18n="lblDur">Length</label>
+        <select class="mini-select" id="r-dur">
+          <option value="5">5 s</option>
+          <option value="10" selected>10 s</option>
+          <option value="30">30 s</option>
+        </select>
+      </div>
+      <button class="query-btn" id="btn-rec" type="button" disabled data-i18n="btnRec">● Record</button>
+      <div class="hint-text" id="rec-status" data-i18n="recIdle">Start the microphone first.</div>
+      <div class="btn-col">
+        <button class="mt-btn-ghost" id="btn-fft" type="button" disabled data-i18n="btnOpenFft">Open in FFT Analyser</button>
+        <button class="mt-btn-ghost" id="btn-csv" type="button" disabled data-i18n="btnCsv">Export CSV</button>
+        <button class="mt-btn-ghost" id="btn-wav" type="button" disabled data-i18n="btnWav">Export WAV</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── Results ── -->
+  <div class="results-col">
+
+    <div class="toolbar">
+      <button class="query-btn" id="btn-start" type="button" data-i18n="btnStart">▶ Start microphone</button>
+      <button class="mt-btn-ghost" id="btn-freeze" type="button" disabled data-i18n="btnFreeze">Freeze</button>
+      <span class="sub-note" id="status">—</span>
+    </div>
+
+    <div class="warning-box" id="err" hidden></div>
+
+    <div class="result-card">
+      <div class="result-card-label" data-i18n="cardSpectrum">Spectrum</div>
+      <div class="plot-wrap spec-wrap"><canvas id="cv-spec" aria-label="Spectrum"></canvas></div>
+      <div class="sub-note" id="spec-info">—</div>
+      <div class="pick" id="pick" hidden>
+        <div class="pick-text" id="pick-text"></div>
+        <div class="pick-row">
+          <label class="param-label" for="pick-line" data-i18n="pickAs">This peak is</label>
+          <select class="mini-select" id="pick-line"></select>
+          <button class="mt-btn" id="pick-apply" type="button" data-i18n="pickApply">Set speed</button>
+        </div>
+      </div>
+      <div class="hint-text" data-i18n="hintTap">Tap a peak to identify it, or to back-calculate the speed from it.</div>
+    </div>
+
+    <div class="result-card">
+      <div class="result-card-label" data-i18n="cardWaterfall">Waterfall (newest at the bottom)</div>
+      <div class="plot-wrap wf-wrap"><canvas id="cv-wf" aria-label="Waterfall"></canvas></div>
+    </div>
+
+    <div class="result-card">
+      <div class="result-card-label" data-i18n="cardPeaks">Strongest peaks</div>
+      <div class="sweep-table-wrap">
+        <table class="sweep-table">
+          <thead><tr>
+            <th>#</th>
+            <th data-i18n="thFreq">Freq [Hz]</th>
+            <th data-i18n="thDb">dBFS</th>
+            <th data-i18n="thNearest">Nearest line</th>
+            <th data-i18n="thDev">Dev.</th>
+          </tr></thead>
+          <tbody id="peak-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="result-card">
+      <div class="result-card-label" data-i18n="cardAbout">About the measurement</div>
+      <ul class="about-list">
+        <li data-i18n="about1">Phone microphones are not calibrated: dBFS values are only good for before/after comparisons with the same phone, distance and angle.</li>
+        <li data-i18n="about2">Below about 50 Hz the microphone response falls off quickly.</li>
+        <li data-i18n="about3">Frequency resolution Δf = sample rate / FFT size. A larger FFT separates close peaks but reacts more slowly.</li>
+        <li data-i18n="about4">Lines that move with speed during a run-up are orders (electromagnetic, mechanical, aerodynamic); lines that stay put are structural resonances.</li>
+        <li data-i18n="about5">Nothing is uploaded: audio is processed in your browser only.</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+<script src="../../shared/clip-store.js?v=20261207"></script>
+<script src="orders.js?v=20261207"></script>
+<script src="dsp.js?v=20261207"></script>
+<script src="capture.js?v=20261207"></script>
+<script src="app.js?v=20261207"></script>
+<!-- mt:static nav -->
+<nav class="mt-sr-only" aria-label="Motor Toolkit tools">
+  <h1>Live Spectrum</h1>
+  <p>Real-time noise spectrum and waterfall from your phone or laptop microphone, with motor order lines: mechanical 1X–kX, electrical frequency, slot passing, cogging, blade passing and PWM sidebands. Tap a peak to back-calculate speed. Record and export CSV / WAV or open in the FFT Analyser. Free, runs in the browser.</p>
+  <ul>
+    <li><a href="../../index.html">Motor Toolkit — all tools</a></li>
+    <li><a href="../../tools/efficiency-map/index.html">Efficiency Map</a> — Generate a contour efficiency map from speed / torque / efficiency data. PNG export.</li>
+    <li><a href="../../tools/fft-analyser/index.html">FFT Analyser</a> — Spectrum analysis with harmonic extraction and THD. Flat-top / Hann / Hamming windows.</li>
+    <li><a href="../../tools/live-spectrum/index.html">Live Spectrum</a> — Real-time noise spectrum and waterfall from your microphone, with motor order lines (1X, fe, slot, cogging, BPF, PWM). Tap a peak to get the speed.</li>
+    <li><a href="../../tools/working-point/index.html">Working Point Explorer</a> — Solve the stable working point of a motor and sweep design parameters.</li>
+    <li><a href="../../tools/dcr-calculator/index.html">DCR Calculator</a> — Convert between winding turns, wire diameter, DCR and slot fill factor. Quick calibration or full geometry mode with a wire-diameter sweep table.</li>
+    <li><a href="../../tools/cpk-analysis/index.html">CPK Analysis</a> — Process capability (Cp / Cpk) from a single measured parameter. IQR outlier removal, USL/LSL, histogram with sigma lines, PNG export.</li>
+    <li><a href="../../tools/winding-designer/index.html">Winding Designer</a> — Pick poles, slots and layers to get the winding layout diagram and fundamental winding factor. Integer- and fractional-slot windings.</li>
+    <li><a href="../../tools/cost-calculator/index.html">Cost Calculator</a> — Estimate silicon steel / copper / magnet or rotor material cost from geometry, slot/pole count and winding data. Supports PMSM, EESM and induction motors.</li>
+    <li><a href="../../tools/slot-packing/index.html">Slot Packing Viewer</a> — See how turns pack into a stator slot, inner or outer rotor: parametric or custom slot shape, liner offset, double-layer needle channel, the largest standard wire that fits, and the coil MLT and winding resistance from the packed wires.</li>
+  </ul>
+</nav>
+<!-- /mt:static nav -->
+</body>
+</html>

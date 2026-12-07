@@ -38,6 +38,16 @@ const MT_TOOLS = [
     path:    'tools/fft-analyser/',
   },
   {
+    id:      'live-spectrum',
+    name:    'Live Spectrum',
+    name_zh: '即時頻譜',
+    desc:    'Real-time noise spectrum and waterfall from your microphone, with motor order lines (1X, fe, slot, cogging, BPF, PWM). Tap a peak to get the speed.',
+    desc_zh: '用麥克風即時看噪音頻譜與瀑布圖，疊上馬達階次參考線（1X、電頻、槽通過、頓轉、BPF、PWM），點峰即可反推轉速。',
+    group:   'analysis',
+    icon:    '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+    path:    'tools/live-spectrum/',
+  },
+  {
     id:      'working-point',
     name:    'Working Point Explorer',
     name_zh: '馬達工作點探索器',

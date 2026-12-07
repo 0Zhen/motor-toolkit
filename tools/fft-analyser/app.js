@@ -8,7 +8,9 @@ var MT_I18N = {
   uploadCsv:  { en: 'Upload CSV', zh: '上傳 CSV' },
   pasteData:  { en: 'Paste Data', zh: '貼上資料' },
   dropMsg:    { en: 'Click to upload or drag & drop a CSV file', zh: '點擊上傳或拖曳 CSV 檔案' },
-  dropSub:    { en: 'Tektronix format — column D = time, column E = voltage', zh: 'Tektronix 格式 — D 欄 = 時間，E 欄 = 電壓' },
+  dropSub:    { en: 'Tektronix format (column D = time, column E = voltage) or two columns: time, value', zh: 'Tektronix 格式（D 欄 = 時間，E 欄 = 電壓），或兩欄：時間、數值' },
+  liveLoaded: { en: 'Live Spectrum recording ({n} pts, {sr} Hz)', zh: '即時頻譜錄音（{n} 點，{sr} Hz）' },
+  liveMissing:{ en: 'No Live Spectrum recording was found in this browser.', zh: '這個瀏覽器裡找不到即時頻譜的錄音。' },
   srLabel:    { en: 'Sampling rate (Hz):', zh: '取樣率 (Hz)：' },
   srHint:     { en: 'Leave blank to auto-detect', zh: '時間欄為秒時可留空' },
   srPh:       { en: 'auto-detect from time column', zh: '留空自動偵測' },
@@ -227,8 +229,13 @@ function parseCSVFile(file) {
     const times=[], voltages=[];
     for(const row of rows) {
       const cols = row.split(/[,\t]/);
-      if(cols.length < 5) continue;
-      const tv=parseFloat(cols[3]), v=parseFloat(cols[4]);
+      // Tektronix: column D = time, E = value; otherwise plain two columns
+      // (time, value), e.g. a Live Spectrum export. Header rows parse as NaN.
+      let ti, vi;
+      if(cols.length >= 5) { ti = 3; vi = 4; }
+      else if(cols.length === 2) { ti = 0; vi = 1; }
+      else continue;
+      const tv=parseFloat(cols[ti]), v=parseFloat(cols[vi]);
       if(isNaN(tv)||isNaN(v)) continue;
       times.push(tv); voltages.push(v);
     }
@@ -802,3 +809,19 @@ function setProgress(pct,msg){
   document.getElementById("prog-fill").style.width=pct+"%";
   document.getElementById("prog-label").textContent=msg;
 }
+
+// ── Recording handed over from Live Spectrum (?src=live) ─────────────────
+(function loadLiveClip(){
+  if(new URLSearchParams(location.search).get("src")!=="live" || !window.MTClipStore) return;
+  MTClipStore.load().then(clip => {
+    if(!clip || !clip.samples || clip.samples.length < 8){ alert(window.mtT("liveMissing")); return; }
+    const n=clip.samples.length, sr=clip.sampleRate, times=new Float64Array(n);
+    for(let i=0;i<n;i++) times[i]=i/sr;
+    csvData={times, voltages: clip.samples};
+    const fn=document.getElementById("file-name");
+    fn.textContent="✓  "+window.mtT("liveLoaded").replace("{n}", n.toLocaleString()).replace("{sr}", sr);
+    fn.classList.remove("hidden");
+    switchTab("csv");
+    runAnalysis();
+  }, err => alert(err.message || String(err)));
+})();

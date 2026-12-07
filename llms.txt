@@ -15,6 +15,7 @@ Built by a motor design engineer for the calculations motor engineers redo every
 
 - [Efficiency Map](https://0zhen.github.io/motor-toolkit/tools/efficiency-map/): Generate a motor efficiency map (contour plot) from speed / torque / efficiency data points. Free, browser-based, PNG export. Data never leaves your machine.
 - [FFT Analyser](https://0zhen.github.io/motor-toolkit/tools/fft-analyser/): Free online FFT analyser — no install needed. Upload oscilloscope CSV or paste data to measure harmonic amplitudes and THD. Supports Flat-top, Hann, Hamming, Rectangular window functions. Used for motor back-EMF analysis, signal quality testing, and audio harmonic distortion measurement.
+- [Live Spectrum](https://0zhen.github.io/motor-toolkit/tools/live-spectrum/): Real-time noise spectrum and waterfall from your phone or laptop microphone, with motor order lines: mechanical 1X–kX, electrical frequency, slot passing, cogging, blade passing and PWM sidebands. Tap a peak to back-calculate speed. Record and export CSV / WAV or open in the FFT Analyser. Free, runs in the browser.
 
 ## Production — Quality and cost
 
